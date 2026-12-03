@@ -5,12 +5,14 @@
 | Skill | Use it when | Claude Code | Pi |
 |---|---|---|---|
 | [`grill`](grill/) | After writing or changing code, before it ships. Switches the agent from author to opposing counsel: six adversarial passes, a verdict of SHIP or DON'T SHIP. | `/grill` | `/skill:grill` |
-| [`ship`](ship/) | A logical chunk is done. Verifies (tests, lint, typecheck, in parallel), stages safely, drafts the commit message from the diff, pushes, offers a PR on feature branches. | `/ship` | `/skill:ship` |
+| [`send-it`](send-it/) | A logical chunk is done. Verifies (tests, lint, typecheck, in parallel), stages safely, drafts the commit message from the diff, pushes, offers a PR on feature branches. | `/send-it` | `/skill:send-it` |
 | [`wrap-up`](wrap-up/) | Once, at the end of a session. Holistic doc review, a lean session log in `.claude/sessions/`, and a batched pick-list of learnings to promote to auto-memory. | `/wrap-up` | `/skill:wrap-up` |
 
 Each directory holds `SKILL.md` (what either harness loads), a `README.md` with a worked example and design notes, and `scripts/install-skill-links.sh`.
 
-`grill`, `ship` and `wrap-up` need only `git` and a POSIX shell; `ship` uses `gh` when it is there. No MCP servers, no harness-specific tools, so they behave the same in both harnesses. Each works standalone; together they form `/grill` → `/ship` → `/wrap-up`.
+`grill`, `send-it` and `wrap-up` need only `git` and a POSIX shell; `send-it` uses `gh` when it is there. No MCP servers, no harness-specific tools, so they behave the same in both harnesses. Each works standalone; together they form `/grill` → `/send-it` → `/wrap-up`.
+
+**Renamed: `ship` is now `send-it`** (December 2026). Claude Code added a built-in `/ship` that takes precedence over a skill of the same name. If you linked `ship` with its install script, see [`ship/`](ship/) for the two links to remove and how to link `send-it`.
 
 **Retired: `competitive-analysis`** (November 2026). The company-teardown skill that used to live here is now the [Competitive Analysis](https://aaronroy.com/competitive-analysis/) plugin for ChatGPT and Claude ([source](https://github.com/amr05008/competitive-analysis)). If you linked it with its install script, see [`competitive-analysis/`](competitive-analysis/) for the two links to remove.
 
@@ -20,7 +22,7 @@ One checkout serves both harnesses. Claude Code discovers skills in `~/.claude/s
 
 ```bash
 git clone https://github.com/amr05008/agent-skills.git ~/repos/agent-skills
-for s in grill ship wrap-up; do
+for s in grill send-it wrap-up; do
   sh ~/repos/agent-skills/$s/scripts/install-skill-links.sh --yes
 done
 ```
@@ -39,4 +41,4 @@ Nothing to re-link: the symlinks follow the checkout. A new session picks up the
 
 ## About this repository
 
-This is a publish target. The three skill directories are generated from the author's working copy by a publish script and replaced wholesale on every publish, so edits made to them here are lost — this README and the retired `competitive-analysis/` note are the only files the publisher does not touch. Please open an issue for bugs and suggestions rather than a PR against a skill.
+This is a publish target. The three skill directories are generated from the author's working copy by a publish script and replaced wholesale on every publish, so edits made to them here are lost — this README and the `competitive-analysis/` and `ship/` notes are the only files the publisher does not touch. Please open an issue for bugs and suggestions rather than a PR against a skill.
