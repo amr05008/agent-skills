@@ -101,9 +101,9 @@ Natural-language overrides — no flags needed:
 
 Source of truth: `SKILL.md` in this directory. The YAML frontmatter (`description`) controls when either harness invokes the skill — change carefully. The skill needs only `git` and a shell; it never depends on an MCP, so it behaves the same in Claude Code and Pi.
 
-## Pairs well with /ship and /grill (optional)
+## Pairs well with /send-it and /grill (optional)
 
-`/wrap-up`'s final step — committing any doc updates or session log produced — will delegate to `/ship` (`/skill:ship` in Pi) if you have that companion skill installed (it's designed for the per-commit loop: verification, commit message drafting, push, PR creation). If you don't have `/ship`, `/wrap-up` still works; it just prompts you to commit manually. `/grill` completes the trio as the adversarial pre-commit review, run before `/ship`. None of the three requires the others.
+`/wrap-up`'s final step — committing any doc updates or session log produced — will delegate to `/send-it` (`/skill:send-it` in Pi) if you have that companion skill installed (it's designed for the per-commit loop: verification, commit message drafting, push, PR creation). If you don't have `/send-it`, `/wrap-up` still works; it just prompts you to commit manually. `/grill` completes the trio as the adversarial pre-commit review, run before `/send-it`. None of the three requires the others.
 
 ## Feedback
 

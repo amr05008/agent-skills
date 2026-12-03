@@ -1,25 +1,25 @@
 ---
 name: wrap-up
-description: Use at the end of a working session — triggered by /wrap-up in Claude Code, /skill:wrap-up in Pi, or "wrap up" / "let's close out" — for the once-per-session closeout that /ship skips. Not for individual commits (use /ship). Works from Claude Code or Pi.
-compatibility: Requires git and a POSIX shell inside a git repository. No MCP or harness-specific tool. The ship skill (same skills directory) handles the final commit. Memory promotion writes to the Claude Code auto-memory store on this machine when the project already has one.
+description: Use at the end of a working session — triggered by /wrap-up in Claude Code, /skill:wrap-up in Pi, or "wrap up" / "let's close out" — for the once-per-session closeout that /send-it skips. Not for individual commits (use /send-it). Works from Claude Code or Pi.
+compatibility: Requires git and a POSIX shell inside a git repository. No MCP or harness-specific tool. The send-it skill (same skills directory) handles the final commit. Memory promotion writes to the Claude Code auto-memory store on this machine when the project already has one.
 ---
 
 # Wrap-Up
 
-End-of-session closeout. Does the expensive semantic work that `/ship` is deliberately too lightweight to cover.
+End-of-session closeout. Does the expensive semantic work that `/send-it` is deliberately too lightweight to cover.
 
 ## When to Use
 
 - User invokes `/wrap-up` at end of working session
 - Running once is the expected pattern — this skill is not meant to be invoked repeatedly
-- For per-commit work (verification, commit, push, PR), use `/ship`
+- For per-commit work (verification, commit, push, PR), use `/send-it`
 
 ## Harness Portability
 
 - One Agent Skills-standard workflow for both harnesses: `/wrap-up` in Claude Code, `/skill:wrap-up` in Pi, or invoked naturally. Everything below uses git, the shell, and files in the repo; no MCP or harness tool is required.
 - Resolve paths from the directory containing this `SKILL.md` (follow the global symlink to its checkout); `references/` sits beside it.
 - "Run in parallel" means: issue the commands concurrently if the harness runs sibling tool calls in parallel, otherwise one after another. Order never matters for those reads.
-- Cross-skill references name the skill, not a slash command. "Invoke the ship skill" means load `ship/SKILL.md` from the same skills directory as this file and follow it; `/ship` (Claude Code) and `/skill:ship` (Pi) are only the user-facing spellings.
+- Cross-skill references name the skill, not a slash command. "Invoke the send-it skill" means load `send-it/SKILL.md` from the same skills directory as this file and follow it; `/send-it` (Claude Code) and `/skill:send-it` (Pi) are only the user-facing spellings.
 - Machine setup is `scripts/install-skill-links.sh` beside this file: `--dry-run` to preview, `--yes` to link this checkout into `~/.agents/skills/wrap-up` (Pi) and `~/.claude/skills/wrap-up` (Claude Code).
 
 ## What `/wrap-up` Will Not Do
@@ -29,16 +29,16 @@ End-of-session closeout. Does the expensive semantic work that `/ship` is delibe
 - Close issues or update Linear / Jira / Notion trackers
 - Save anything to memory without your confirmation
 - Run meaningfully if invoked repeatedly — this skill is once-per-session
-- Retroactively verify or re-run tests (that was `/ship`'s job before each commit)
+- Retroactively verify or re-run tests (that was `/send-it`'s job before each commit)
 
-## What This Skill Owns (vs. /ship)
+## What This Skill Owns (vs. /send-it)
 
-| Concern | `/ship` | `/wrap-up` |
+| Concern | `/send-it` | `/wrap-up` |
 |---|---|---|
-| Commit + push | ✓ | delegates to `/ship` |
-| Tests / lint / typecheck | ✓ | delegates to `/ship` |
+| Commit + push | ✓ | delegates to `/send-it` |
+| Tests / lint / typecheck | ✓ | delegates to `/send-it` |
 | Targeted (diff-driven) doc staleness | ✓ | — |
-| PR creation (feature branches) | ✓ | delegates to `/ship` |
+| PR creation (feature branches) | ✓ | delegates to `/send-it` |
 | **Holistic doc review** | — | ✓ |
 | **Session log + index update** | — | ✓ *(only if the repo git-tracks `.claude/sessions/`)* |
 | **Promote durable learnings to memory** | — | ✓ |
@@ -66,7 +66,7 @@ Also review the conversation context — some changes may be investigation/decis
 
 ### 2. Holistic doc review
 
-This is the step `/ship` deliberately skips. Read these files in full and compare against the session's cumulative changes:
+This is the step `/send-it` deliberately skips. Read these files in full and compare against the session's cumulative changes:
 
 - `README.md`
 - `CLAUDE.md` (every CLAUDE.md in the repo, not just root)
@@ -237,7 +237,7 @@ If nothing survived filtering and no demotions apply, skip this step silently.
 
 ### 5. Ship any remaining changes
 
-If the doc review or session log produced uncommitted changes, invoke the ship skill to commit and push them: load `ship/SKILL.md` from the same skills directory as this file and follow it (`/ship` in Claude Code, `/skill:ship` in Pi). Do not commit manually — ship has the verification and safety logic.
+If the doc review or session log produced uncommitted changes, invoke the send-it skill to commit and push them: load `send-it/SKILL.md` from the same skills directory as this file and follow it (`/send-it` in Claude Code, `/skill:send-it` in Pi). Do not commit manually — send-it has the verification and safety logic.
 
 ### 6. Summary
 
@@ -253,21 +253,21 @@ Session log:    .claude/sessions/<file>
                  / "skipped — .claude/sessions/ absent from this checkout"
                  / "skipped — tracking check failed: <reason>")
 Memory added:   <N entries>  (or "none")
-Shipped:        <sha list from /ship, or "nothing to commit">
+Shipped:        <sha list from /send-it, or "nothing to commit">
 ```
 
-## Why Split From `/ship`
+## Why Split From `/send-it`
 
-Running a full README/CLAUDE.md re-read and a session log after every commit is too heavy — users stop running the skill and docs drift. Running them once at session end is affordable and catches the drift `/ship`'s cheap diff-driven check misses. See `/ship` for the fast path.
+Running a full README/CLAUDE.md re-read and a session log after every commit is too heavy — users stop running the skill and docs drift. Running them once at session end is affordable and catches the drift `/send-it`'s cheap diff-driven check misses. See `/send-it` for the fast path.
 
 ## Common Mistakes
 
 | Mistake | Do instead |
 |---|---|
-| Duplicate `/ship`'s targeted doc check | Only do the semantic/holistic read here |
+| Duplicate `/send-it`'s targeted doc check | Only do the semantic/holistic read here |
 | Write verbose session logs repeating commit messages | Log = summary + file list + SHAs + session-specific decisions |
 | Save code patterns to memory | Memory is for preferences and non-obvious project facts |
-| Commit manually at the end | Delegate to `/ship` so verification still runs |
+| Commit manually at the end | Delegate to `/send-it` so verification still runs |
 | Run for every small session | Skill is opt-in; small sessions don't need it |
 | Ask per-item for memory candidates | Present all at once; user picks with numbers |
 | Silently bundle pre-session uncommitted work | Run the dirty-start check in Step 1 first |
@@ -280,9 +280,9 @@ Running a full README/CLAUDE.md re-read and a session log after every commit is 
 | Read `check-ignore`'s nonzero exit as "not ignored" | 1 is not-ignored, 128 is failure — match the exact status or you write on an error |
 | Create `.claude/sessions/` so there's somewhere to put the log | Never create it — that's what starts an untracked, unread pile. The repo opts in by git-adding a log |
 | Guess the memory store from a path you noticed somewhere | Compute it from this repo's root per Step 4; if it doesn't exist, say so and skip |
-| Treat `/ship` as a command the harness must provide | Load `ship/SKILL.md` and follow it; the slash forms are just how users spell it |
+| Treat `/send-it` as a command the harness must provide | Load `send-it/SKILL.md` and follow it; the slash forms are just how users spell it |
 
 ## Notes
 
 - **Portability:** session logs sync via git *only in repos that actually track `.claude/sessions/`* — plenty of repos gitignore `.claude/` wholesale, and there a log would be local-only, unsynced and unbacked-up. That's what Step 3's tracking test checks before writing one; don't assume a log written on one machine is visible on another until you've confirmed the repo tracks them. Auto-memory is machine-local unless the setup has its own sync mechanism (e.g. a `sync-memory.sh` between writer machines) — don't assume a memory written here is visible elsewhere; check the memory directory's own conventions. Across harnesses on one machine it is shared: Pi and Claude Code resolve the same store per Step 4.
-- Pairs with `/grill` (adversarial review of a change, run before `/ship`) and `/ship` (per-chunk commit + push). Wrap-up assumes shipped work was already verified and reviewed; it closes out the session, it doesn't re-audit the code.
+- Pairs with `/grill` (adversarial review of a change, run before `/send-it`) and `/send-it` (per-chunk commit + push). Wrap-up assumes shipped work was already verified and reviewed; it closes out the session, it doesn't re-audit the code.

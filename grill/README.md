@@ -16,7 +16,7 @@ Treats the change as a witness making claims, none accepted without evidence:
 2. For non-trivial diffs, **dispatches a fresh-eyes subagent** as opposing counsel when the harness has one (Claude Code does; Pi only with an installed subagent extension) — it gets the diff and the intent, not the author's reasoning from the writing session. Without one it grills inline after deliberately setting the author's reasoning aside
 3. Cross-examines in six passes: logic correctness, hostile inputs, production reality (cold starts, silent external-call failures, env drift), dead code & secrets, whether the tests were actually run, and what's missing from the diff entirely
 4. Every finding: `file:line`, the unsupported claim, why it doesn't hold up, what fixing it takes — rated 🔴 fails / 🟡 weak / 🟢 minor / ❓ insufficient evidence
-5. Ends with a verdict: **SHIP** (hand off to `/ship`) or **DON'T SHIP** plus the controlling reason
+5. Ends with a verdict: **SHIP** (hand off to `/send-it`) or **DON'T SHIP** plus the controlling reason
 
 ## A worked example
 
@@ -41,7 +41,7 @@ claude: Record: 1 file changed, +10 lines. Claim on trial: post the weekly
 ## What /grill will NOT do
 
 - Fix the code — it reports; you decide what gets fixed
-- Commit, push, or deploy — that's `/ship`, after a SHIP verdict
+- Commit, push, or deploy — that's `/send-it`, after a SHIP verdict
 - Invent objections to look thorough — well-supported claims get conceded in one line
 - Rubber-stamp — "looks right" is not evidence, and it won't pretend it is
 
@@ -79,9 +79,9 @@ Natural-language overrides — no flags needed:
 
 Source of truth: `SKILL.md` in this directory. The YAML frontmatter (`description`) controls when either harness invokes the skill — keep it trigger-only (symptoms and situations, not workflow), or agents will perform the description instead of reading the skill.
 
-## Pairs well with /ship and /wrap-up (optional)
+## Pairs well with /send-it and /wrap-up (optional)
 
-`/grill` → `/ship` → `/wrap-up` is the intended loop (`/skill:grill` → `/skill:ship` → `/skill:wrap-up` in Pi): cross-examine the change, commit/push/PR it, then close out the session. Each skill works standalone; none requires the others.
+`/grill` → `/send-it` → `/wrap-up` is the intended loop (`/skill:grill` → `/skill:send-it` → `/skill:wrap-up` in Pi): cross-examine the change, commit/push/PR it, then close out the session. Each skill works standalone; none requires the others.
 
 ## Feedback
 

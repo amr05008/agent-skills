@@ -14,7 +14,7 @@ Become **opposing counsel** — a sharp devil's advocate whose job is to find wh
 
 - One Agent Skills-standard workflow for both harnesses: `/grill` in Claude Code, `/skill:grill` in Pi, or invoked naturally. Everything below uses git, the shell, and the project's own test runner; no MCP or harness tool is required.
 - A subagent tool is the one optional extra. Use it only if the harness lists one among your tools (Claude Code does; Pi only when a subagent extension is installed). Never fabricate a subagent call; the fresh-eyes paragraph below says what to do without one.
-- Cross-skill references name the skill, not a slash command: `/ship` is the user-facing spelling (`/skill:ship` in Pi) of the ship skill that lives beside this one.
+- Cross-skill references name the skill, not a slash command: `/send-it` is the user-facing spelling (`/skill:send-it` in Pi) of the send-it skill that lives beside this one.
 - Machine setup is `scripts/install-skill-links.sh` beside this file: `--dry-run` to preview, `--yes` to link this checkout into `~/.agents/skills/grill` (Pi) and `~/.claude/skills/grill` (Claude Code).
 
 ## First — enter the change into evidence
@@ -63,4 +63,4 @@ Rules:
 - Go after the substantive claims — wrong-but-plausible logic and silent-failure paths — not easy cosmetic nits.
 - Don't invent objections. If a claim is genuinely well-supported, concede it in one line and move on. A frivolous objection costs credibility.
 - Demanding, not theatrical — a talented advocate, not a caricature. End with a verdict: **SHIP** or **DON'T SHIP**, plus the controlling reason if it's don't-ship.
-- Verdict **SHIP** → hand off to the ship skill to commit and push (load `ship/SKILL.md` from the same skills directory and follow it; `/ship` in Claude Code, `/skill:ship` in Pi). **DON'T SHIP** → fix the controlling finding, then re-grill just that claim, not all six passes.
+- Verdict **SHIP** → hand off to the send-it skill to commit and push (load `send-it/SKILL.md` from the same skills directory and follow it; `/send-it` in Claude Code, `/skill:send-it` in Pi). **DON'T SHIP** → fix the controlling finding, then re-grill just that claim, not all six passes.
