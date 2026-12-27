@@ -20,6 +20,7 @@ Source of truth for Aaron Roy's public [Agent Skills](https://agentskills.io) (`
 - Keep `SKILL.md` frontmatter `description` trigger-only (symptoms and situations, not workflow steps).
 - **Public-repo rule:** skill files (`grill/`, `send-it/`, `wrap-up/`) must stay generic and stranger-ready — no local paths (`/Users/...`, `/home/...`), private machine or repo names, personal names, internal services, or credential shapes.
 - Never commit directly to `main`. Use a feature branch and open a pull request stating what changed, why, how it was tested, and what is left.
+- If your global skill symlinks point directly at this checkout, work on feature branches in a separate git worktree (`git worktree add`) so unreviewed edits don't go live across harnesses mid-branch.
 - No session logs. Lasting lessons belong in this file; finished work belongs in commits and pull request descriptions.
 
 ## Checks

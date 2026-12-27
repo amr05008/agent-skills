@@ -1,6 +1,6 @@
 """Static validation and installer behavior tests for agent-skills.
 
-Uses Python's standard library only so CI and local checkouts need no setup:
+Uses Python's standard library only so local checkouts need no setup:
     python3 -m unittest discover -s tests -v
 """
 
@@ -185,10 +185,11 @@ class TestInstallScriptsBehavior(unittest.TestCase):
             self.assertEqual(agents_link.resolve(), skill_dir)
             self.assertEqual(claude_link.resolve(), skill_dir)
 
-            # 3. Re-running reports ok.
+            # 3. Re-running reports ok (match line prefixes, not path substrings).
             res = run_sh(script, ["--yes"], home)
             self.assertEqual(res.returncode, 0, res.stderr)
-            self.assertEqual(res.stdout.count("ok"), 2)
+            ok_lines = sum(line.startswith("ok ") for line in res.stdout.splitlines())
+            self.assertEqual(ok_lines, 2, res.stdout)
 
             # 4. Existing symlink to another checkout.
             other = Path(tmp) / "other-checkout"
@@ -212,6 +213,24 @@ class TestInstallScriptsBehavior(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertEqual(agents_link.resolve(), skill_dir)
 
+            # 4b. Dangling symlink (the source-of-truth cutover case).
+            dangling_target = Path(tmp) / "deleted-source" / "grill"
+            agents_link.unlink()
+            agents_link.symlink_to(dangling_target)
+
+            res = run_sh(script, ["--yes"], home)
+            self.assertEqual(res.returncode, 1)
+            self.assertIn("conflict", res.stderr)
+
+            res = run_sh(script, ["--dry-run", "--force"], home)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("repoint", res.stdout)
+            self.assertEqual(os.readlink(agents_link), str(dangling_target))
+
+            res = run_sh(script, ["--yes", "--force"], home)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertEqual(agents_link.resolve(), skill_dir)
+
             # 5. Regular file/directory is never overwritten, even with --force.
             claude_link.unlink()
             claude_link.mkdir()
@@ -223,6 +242,10 @@ class TestInstallScriptsBehavior(unittest.TestCase):
             self.assertIn("refusing to overwrite", res.stderr)
             self.assertTrue(marker.is_file())
 
+            # 6. CLI argument validation.
+            self.assertEqual(run_sh(script, [], home).returncode, 3)
+            self.assertEqual(run_sh(script, ["--dry-run", "--yes"], home).returncode, 2)
+
     def test_root_install_script(self) -> None:
         root_script = REPO_ROOT / "scripts" / "install.sh"
 
@@ -230,10 +253,11 @@ class TestInstallScriptsBehavior(unittest.TestCase):
             home = Path(tmp) / "home"
             home.mkdir()
 
-            # Dry run creates nothing.
+            # Dry run creates nothing in either harness directory.
             res = run_sh(root_script, ["--dry-run"], home)
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertFalse((home / ".agents").exists())
+            self.assertFalse((home / ".claude").exists())
 
             # Apply links all active skills and skips retired ones.
             res = run_sh(root_script, ["--yes"], home)
@@ -270,9 +294,11 @@ class TestInstallScriptsBehavior(unittest.TestCase):
             self.assertTrue((subset_home / ".agents" / "skills" / "grill").is_symlink())
             self.assertFalse((subset_home / ".agents" / "skills" / "send-it").exists())
 
-            # Retired skill explicitly named fails.
-            res = run_sh(root_script, ["--yes", "ship"], subset_home)
-            self.assertNotEqual(res.returncode, 0)
+            # Retired skill explicitly named fails, and glob characters do not expand.
+            self.assertNotEqual(run_sh(root_script, ["--yes", "ship"], subset_home).returncode, 0)
+            self.assertNotEqual(run_sh(root_script, ["--yes", "*"], subset_home).returncode, 0)
+            self.assertEqual(run_sh(root_script, [], subset_home).returncode, 3)
+            self.assertEqual(run_sh(root_script, ["--dry-run", "--yes"], subset_home).returncode, 2)
 
 
 if __name__ == "__main__":

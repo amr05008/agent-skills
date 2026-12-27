@@ -28,8 +28,12 @@ USAGE
 
 MODE=
 FORCE=0
-SKILLS=
-for arg in "$@"; do
+count=$#
+i=0
+while [ "$i" -lt "$count" ]; do
+  arg=$1
+  shift
+  i=$((i + 1))
   case "$arg" in
     --dry-run)
       [ -z "$MODE" ] || { echo "install: choose either --dry-run or --yes" >&2; exit 2; }
@@ -41,13 +45,21 @@ for arg in "$@"; do
       ;;
     --force) FORCE=1 ;;
     --help|-h) usage; exit 0 ;;
+    --)
+      while [ "$i" -lt "$count" ]; do
+        set -- "$@" "$1"
+        shift
+        i=$((i + 1))
+      done
+      break
+      ;;
     -*)
       echo "install: unknown option $arg" >&2
       usage >&2
       exit 2
       ;;
     *)
-      SKILLS="${SKILLS}${SKILLS:+ }$arg"
+      set -- "$@" "$arg"
       ;;
   esac
 done
@@ -60,23 +72,22 @@ fi
 SCRIPT_DIR=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd -P)
 
-if [ -z "$SKILLS" ]; then
+if [ "$#" -eq 0 ]; then
   for d in "$REPO_ROOT"/*/; do
     [ -d "$d" ] || continue
     if [ -f "${d}SKILL.md" ] && [ -f "${d}scripts/install-skill-links.sh" ]; then
-      name=$(basename -- "${d%/}")
-      SKILLS="${SKILLS}${SKILLS:+ }$name"
+      set -- "$@" "$(basename -- "${d%/}")"
     fi
   done
 fi
 
-if [ -z "$SKILLS" ]; then
+if [ "$#" -eq 0 ]; then
   echo "install: no active skills found under $REPO_ROOT" >&2
   exit 2
 fi
 
 status=0
-for name in $SKILLS; do
+for name in "$@"; do
   installer="$REPO_ROOT/$name/scripts/install-skill-links.sh"
   if [ ! -f "$REPO_ROOT/$name/SKILL.md" ] || [ ! -f "$installer" ]; then
     echo "install: '$name' is not an active skill under $REPO_ROOT" >&2

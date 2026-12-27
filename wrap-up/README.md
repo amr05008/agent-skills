@@ -101,4 +101,4 @@ Source of truth: `SKILL.md` in this directory. Keep its YAML frontmatter `descri
 
 ## Pairs well with /send-it and /grill (optional)
 
-`/wrap-up`'s final step delegates committing repo edits to `/send-it` if installed (otherwise prompts you to commit manually). `/grill` completes the trio as adversarial pre-commit and PR review. None requires the others.
+`/wrap-up`'s final step delegates committing repo edits to `/send-it` if installed (otherwise leaves the edits ready for you to commit manually). `/grill` completes the trio as adversarial pre-commit and PR review. None requires the others.

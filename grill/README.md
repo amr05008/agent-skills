@@ -13,7 +13,7 @@ The place this bites hardest: unattended automations. A scheduled job that swall
 Treats the change as a witness making claims, none accepted without evidence:
 
 1. **Establishes the record** — diffs against `HEAD` (local) or a PR / merge-base (branch/PR review), reads every touched file in full, reads `AGENTS.md`, and states the one-line claim on trial
-2. **Uses independent eyes** — cross-model/cross-harness review is strongest (two models on the same review often agree on only ~1 in 10 findings); otherwise dispatches a fresh-eyes subagent when the harness has one, or grills inline after setting author reasoning aside
+2. **Uses independent eyes** — cross-model/cross-harness review is strongest (different model families catch different blind spots); otherwise dispatches a fresh-eyes subagent when the harness has one, or grills inline after setting author reasoning aside
 3. **Cross-examines in six passes** — logic correctness, hostile inputs, production reality (cold starts, silent external-call failures, env drift), dead code & secrets, whether tests were actually run (plus prose boolean-seam checks), and what is missing from the diff
 4. **Reports verdict first** — **SHIP** or **DON'T SHIP** on line one, split into **Blocking** vs. **Follow-up** (+ `❓ Unverified`), with `file:line`, concrete failing case, simplest fix, and **what was run vs. not run**
 

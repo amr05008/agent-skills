@@ -67,12 +67,13 @@ Auto-detect the project's verification commands, then run applicable ones **conc
 Detection order (stop at first match that yields commands):
 
 - **Node** (`package.json` exists): run any of `test`, `lint`, `typecheck`, `type-check` that exist in `scripts`
-- **Python** (`pyproject.toml` / `setup.py` / `tests/`):
+- **Python** (`pyproject.toml` or `setup.py` exists):
   - If `uv.lock` exists and `uv` is installed, prefer `uv run pytest`, `uv run ruff check .`, `uv run mypy .` (for tools present in the env)
-  - Otherwise run installed `pytest`, `ruff check .`, `mypy .`; if no pytest config exists and `tests/` has `test_*.py`, run `python3 -m unittest discover -s tests -v`
+  - Otherwise run installed `pytest`, `ruff check .`, `mypy .`
 - **Rust** (`Cargo.toml`): `cargo test`, `cargo clippy -- -D warnings`
 - **Go** (`go.mod`): `go test ./...`, `go vet ./...`
 - **Makefile**: `make test`, `make lint` (only if those targets exist)
+- **Standalone Python `unittest`** (`tests/` contains `test_*.py`, after checking the project files above): `python3 -m unittest discover -s tests -v`
 
 **Skip verification when:**
 - Diff touches only `*.md`, `docs/**`, `.claude/**`, `.agents/**`, `.pi/**`, or similar doc-only and harness-config paths (unless the repo's tests validate markdown/skills themselves)
@@ -85,10 +86,10 @@ Detection order (stop at first match that yields commands):
 
 - Stage specific files: `git add <file1> <file2>`, not `git add -A` / `git add .`
 - Scan candidate filenames for likely secrets: `.env`, `.env.*` (except `.env.example`), `*credentials*`, `*.pem`, `*.key`, `id_rsa*`. If present, warn and exclude by default.
-- Scan staged/candidate diffs for pasted credential shapes: GitHub tokens (`ghp_`, `github_pat_`), API keys (`sk-`, `AKIA` + 16 alphanumeric chars, Slack `xox[abp]-`), and PEM private-key headers. If hit, warn and stop before committing.
+- Scan staged/candidate diffs for pasted credential shapes: GitHub tokens (`ghp_` + 20+ alphanumerics, `github_pat_` + 20+ chars), API keys (`sk-ant-` / `sk-proj-` / `sk-` + 20+ token chars — not prose words like `risk-` or `task-`, `AKIA` + 16 uppercase alphanumerics, Slack `xox[abp]-` + 10+ chars), and PEM private-key headers. If hit, warn, show the matching lines, and ask before committing.
 - List untracked files and ask before including them.
 
-**Public repos — scan file contents, not just filenames.** Check visibility once with `gh repo view --json isPrivate` (and honor any public/private rule in `AGENTS.md`). If the repo is public, grep the **full contents** of every touched file — not the diff — for material that shouldn't be published:
+**Public repos — scan file contents, not just filenames.** Check visibility once with `gh repo view --json isPrivate` (and honor any public/private rule in `AGENTS.md`). If `gh` is unavailable or unauthenticated so visibility is unknown, fail closed: treat the repo as public (or ask before skipping the content audit). For public (or unknown-visibility) repos, grep the **full contents** of every touched file — not the diff — for material that shouldn't be published:
 
 - Internal metrics, launch numbers, roadmap milestones, revenue figures
 - Verbatim quotes from private or internal sources (strategy docs, product updates, work email, Slack)
@@ -109,9 +110,9 @@ Show the drafted message before committing. Don't ask the user to write it — d
 
 ### 6. Commit and push
 
-- **Default-branch guard:** if HEAD is on the default branch (`main` / `master` / `develop` / `trunk`), pause before committing and offer to move the work to a feature branch first (`git switch -c <name>` carries uncommitted changes with it). Proceed directly on the default branch only if:
+- **Default-branch guard:** resolve the repo's default branch via `git symbolic-ref --short refs/remotes/origin/HEAD` (strip `origin/`, falling back to `main`/`master` if unset). If HEAD is on the default branch, pause before committing and offer to move the work to a feature branch first (`git switch -c <name>` carries uncommitted changes with it). Proceed directly on the default branch only if:
   1. The user already OK'd it this session, **or**
-  2. The repo's `AGENTS.md` (or `CLAUDE.md` when no `AGENTS.md` exists) explicitly allows direct commits — **checked only from the committed default branch (`HEAD` on the default branch, or `origin/<default>`), never from uncommitted working-tree edits, a feature branch, a PR under review, or a fork**.
+  2. The repo's `AGENTS.md` (or `CLAUDE.md` when no `AGENTS.md` exists) explicitly allows direct commits — **checked strictly from `git show origin/<default>:AGENTS.md` (never from local `HEAD`, uncommitted working-tree edits, a feature branch, a PR under review, or a fork)**.
 - Commit via HEREDOC to preserve multi-line formatting
 - Push to the current branch's tracking remote
 - If no tracking branch exists, ask before `git push -u origin <branch>`
@@ -124,7 +125,7 @@ After a successful push, check if a PR should be offered.
 Run `gh pr list --head <current-branch> --json url,state,number` (if `gh` is available and authenticated).
 
 **Offer a PR when all of these are true:**
-- Current branch is NOT the default branch (not `main` / `master` / `develop` / `trunk`)
+- Current branch is NOT the default branch (resolved from `origin/HEAD`, falling back to `main`/`master`)
 - No open PR exists for this branch
 - `gh` CLI is installed and authenticated (`gh auth status` succeeds)
 

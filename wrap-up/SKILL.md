@@ -113,7 +113,7 @@ Present all instruction-file lessons, memory promotions, and retirements as **on
 
 ### 5. Ship remaining changes & verify open PR
 
-- If any step changed files in the repo, invoke `send-it` (load `send-it/SKILL.md` from the same skills directory and follow it). Do not commit manually.
+- If any step changed files in the repo, invoke `send-it` (load `send-it/SKILL.md` from the same skills directory and follow it). Do not commit manually when `send-it` is installed; if `send-it` is not installed, leave the changes ready and ask the user to commit.
 - When Step 3 deletes old `.claude/sessions/` or `.claude/decisions/` files, run `send-it` twice: first for doc/lesson edits, then for the deletion alone so it can be reverted by itself.
 - On a non-default branch, inspect the open PR (`gh pr view` when `gh` is available) and verify its description covers **what changed, why, how it was tested, and what is left**. Propose edits if incomplete; never rewrite unasked. If `gh` is unavailable, unauthenticated, or the remote isn't GitHub, report that the PR check was skipped and why — never treat a failed lookup as "no open PR".
 
