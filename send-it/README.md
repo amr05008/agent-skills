@@ -20,8 +20,8 @@ Run it any time you've finished a logical unit of work:
 
 1. Checks if there's anything to ship (exits cleanly if not)
 2. Spots docs the diff just made stale — targeted grep, with stricter checks on `AGENTS.md` and `CLAUDE.md`
-3. Runs your project's tests, lint, and typecheck **in parallel**, auto-detected from `package.json` / `pyproject.toml` (`uv run` when `uv.lock` exists) / `Cargo.toml` / `go.mod` / `Makefile`
-4. Stages files safely — no `git add -A`; scans filenames, diff contents for credential shapes, and full touched files on public repos
+3. Runs your project's tests, lint, and typecheck **in parallel**, auto-detected from `package.json` / `pyproject.toml` (`uv run` when `uv.lock` exists) / `Cargo.toml` / `go.mod` / `Makefile`, falling back to standalone `tests/test_*.py` (`python3 -m unittest`)
+4. Stages files safely — no `git add -A`; scans filenames, diff contents for credential shapes, and full touched files on public (or unknown-visibility) repos
 5. Drafts a commit message matching your repo's style
 6. Commits and pushes — pausing first if you're on the default branch unless the committed default branch's `AGENTS.md`/`CLAUDE.md` allows it or you already OK'd it this session
 7. On a feature branch with no open PR, drafts and offers to open one via `gh pr create` (what changed, why, how it was tested, what is left)
@@ -61,10 +61,14 @@ agent:  [/send-it]
 
 One checkout serves every harness. Claude Code discovers skills in `~/.claude/skills/<name>`; Pi, Antigravity, and other Agent Skills harnesses discover them in `~/.agents/skills/<name>`.
 
+From this directory (just `send-it`):
+
 ```bash
 scripts/install-skill-links.sh --dry-run   # preview
 scripts/install-skill-links.sh --yes       # apply (add --force to repoint a link)
 ```
+
+Or from the repo root: `scripts/install.sh --yes send-it` (omit `send-it` to link all active skills).
 
 Start a new session and run `/send-it` in Claude Code, `/skill:send-it` in Pi, or say "send it" in Antigravity or any other harness.
 
