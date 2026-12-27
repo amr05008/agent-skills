@@ -1,26 +1,27 @@
 #!/bin/sh
 set -eu
 
-# Links the skill directory that contains this script into the global Pi and
-# Claude Code skill directories. Generic on purpose: the skill name is the
-# directory name, so this file is byte-identical across skills.
+# Links the skill directory that contains this script into the global Agent
+# Skills (~/.agents/skills/<name>) and Claude Code (~/.claude/skills/<name>)
+# directories. Generic on purpose: the skill name is the directory name, so
+# this file is byte-identical across skills.
 
 usage() {
   cat <<'USAGE'
 Usage:
-  scripts/install-skill-links.sh --dry-run
+  scripts/install-skill-links.sh --dry-run [--force]
   scripts/install-skill-links.sh --yes [--force]
 
-Links this checkout's skill (the directory above scripts/) into the global Pi
-and Claude Code skill directories:
+Links this checkout's skill (the directory above scripts/) into the global
+Agent Skills and Claude Code skill directories:
 
-  ~/.agents/skills/<name>   (Pi)
+  ~/.agents/skills/<name>   (Pi, Antigravity, and other Agent Skills harnesses)
   ~/.claude/skills/<name>   (Claude Code)
 
 --dry-run  Show intended changes without writing anything.
 --yes      Apply changes.
---force    Repoint existing symlinks that target another checkout. Never
-           overwrites regular files or directories.
+--force    Repoint existing symlinks that target another checkout (valid with
+           --dry-run or --yes). Never overwrites regular files or directories.
 USAGE
 }
 
@@ -45,10 +46,6 @@ done
 if [ -z "$MODE" ]; then
   usage >&2
   exit 3
-fi
-if [ "$FORCE" -eq 1 ] && [ "$MODE" != apply ]; then
-  echo "install-skill-links: --force is only valid with --yes" >&2
-  exit 2
 fi
 
 SCRIPT_DIR=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd)

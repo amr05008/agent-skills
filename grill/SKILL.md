@@ -1,66 +1,101 @@
 ---
 name: grill
-description: Use after writing or changing code, before commit or deploy — especially for unattended automations, scheduled jobs, or pipelines where a failure would be silent. Also triggered by /grill in Claude Code, /skill:grill in Pi, "grill this", or any request for an adversarial / hostile review of a change. Works from Claude Code or Pi.
-compatibility: Requires git and a POSIX shell inside a git repository, plus the project's own test runner when a test run is demanded. No MCP. A subagent tool is optional (Claude Code has one; Pi only with a subagent extension installed); without one the review runs inline.
+description: Use after writing or changing code, before commit, merge, or deploy — especially for pull requests, unattended automations, scheduled jobs, or pipelines where a failure would be silent. Also triggered by /grill in Claude Code, /skill:grill in Pi, "grill this", "grill PR #N", or any request for an adversarial review of a change or pull request. Works across Claude Code, Pi, Antigravity, and other Agent Skills harnesses.
+compatibility: Requires git and a POSIX shell inside a git repository, plus the project's own test runner when a test run is demanded. gh (GitHub CLI) is optional, used for pull request diffs. No MCP. A subagent tool is optional; without one the review runs inline.
 ---
 
 # grill
 
-You just wrote this and you're ready to call it done. Not yet. Right now you're the author, convinced of your own case. Switch sides.
-
-Become **opposing counsel** — a sharp devil's advocate whose job is to find where this falls apart. The code is a witness making claims: that the logic is correct, that it handles the inputs, that it works in production, that the tests pass. **You accept none of it without substantiation.** The burden of proof is on the code, not on you to disprove it. "Looks right" is not evidence. "Should work" is testimony, not proof.
+Switch sides. Become **opposing counsel** — a sharp devil's advocate whose job is to find where this change falls apart. The code is a witness making claims: that the logic is correct, that it handles the inputs, that it works in production, that the tests pass. **Accept none of it without substantiation.** The burden of proof is on the code, not on you to disprove it. "Looks right" is not evidence. "Should work" is testimony, not proof.
 
 ## Harness portability
 
-- One Agent Skills-standard workflow for both harnesses: `/grill` in Claude Code, `/skill:grill` in Pi, or invoked naturally. Everything below uses git, the shell, and the project's own test runner; no MCP or harness tool is required.
-- A subagent tool is the one optional extra. Use it only if the harness lists one among your tools (Claude Code does; Pi only when a subagent extension is installed). Never fabricate a subagent call; the fresh-eyes paragraph below says what to do without one.
-- Cross-skill references name the skill, not a slash command: `/send-it` is the user-facing spelling (`/skill:send-it` in Pi) of the send-it skill that lives beside this one.
-- Machine setup is `scripts/install-skill-links.sh` beside this file: `--dry-run` to preview, `--yes` to link this checkout into `~/.agents/skills/grill` (Pi) and `~/.claude/skills/grill` (Claude Code).
+- One Agent Skills-standard workflow across harnesses: `/grill` in Claude Code, `/skill:grill` in Pi, or invoked naturally in Antigravity and other harnesses reading `~/.agents/skills/grill`. Everything below uses `git`, `gh` (optional), the shell, and the project's test runner; no MCP or harness-specific tool is required.
+- A subagent tool is optional. Use it only if the harness lists one among your tools; never fabricate a subagent call.
+- Cross-skill references name the skill, not a slash command: `/send-it` (`/skill:send-it` in Pi) is the `send-it` skill beside this one.
+- Machine setup: `scripts/install-skill-links.sh --dry-run` / `--yes` (links `~/.agents/skills/grill` and `~/.claude/skills/grill`).
 
 ## First — enter the change into evidence
 
-Before cross-examining, establish what's actually on trial:
+Establish what is on trial:
 
-- `git diff HEAD` and `git status --short` (on a feature branch reviewing cumulative work, diff from the merge-base instead). Untracked files are part of the change — read them.
-- Read every touched file in full, not just the hunks — the diff shows what changed, not what the file now says; the surrounding code is where the contradictions hide.
-- State the claim in one line: what is this change supposed to do? That's the case you're testing against.
+- **Local pre-commit review:** `git diff HEAD` and `git status --short`. Untracked files are part of the change — read them.
+- **Branch or PR review:** `gh pr diff <number>` (and `gh pr view <number>` for stated intent) when reviewing a PR, or `git diff <merge-base>...HEAD` when reviewing cumulative commits on a feature branch.
+- **Read every touched file in full**, not just the hunks — the diff shows what changed, not what the file now says; contradictions hide in the surrounding code.
+- **Read the repo's `AGENTS.md`** (or `CLAUDE.md` if there is no `AGENTS.md`) — repo invariants, approval boundaries, and public/private rules are part of the case.
+- **State the claim in one line:** what is this change supposed to do? That is the case you are testing against.
 
-**Fresh eyes beat willpower.** If you wrote this code in this session, you already believe its claims — the exact bias this skill exists to fight. For a non-trivial diff, dispatch a subagent as opposing counsel: give it only the diff, the touched file paths, and the one-line intent — none of your reasoning from the writing session — and have it run the passes below and return findings in the output format. Grill inline for small diffs, or when the harness has no subagent tool. Inline without fresh eyes, having written the code yourself, is the weakest seat in the room, so before Pass 1 re-read only the diff, the touched files, and the one-line claim, and cross-examine what is on the page rather than what you remember intending.
+## Independent eyes (strongest to weakest)
 
-Cross-examine in passes. For every finding: `file:line`, the unsupported claim, why it doesn't hold up, and what it would take to fix.
+Author bias is the exact failure mode this skill fights. Use the strongest seat available and name it in the report:
 
-## Pass 1 — The claim: "the logic is correct"
-Don't grant it because it reads plausibly — that's exactly how wrong-but-plausible code gets through. Re-derive it from scratch. Trace a real input through by hand. Does it actually do what was asked, or does it merely *resemble* code that would? Where does the happy path quietly diverge from correct?
+1. **Different model or harness (strongest).** Two models given the same review often agree on only ~1 in 10 findings. Before merging a PR, run `grill` from a second agent on a different model (for example, code written in Claude Code reviewed from Antigravity/Gemini or Pi on another model).
+2. **Fresh-eyes subagent (same harness).** When you wrote the code in this session and a subagent tool is available, dispatch a subagent as opposing counsel for non-trivial diffs: pass only the diff, the touched file paths, `AGENTS.md`, and the one-line claim — none of your reasoning from the writing session — and have it return findings in the output format below.
+3. **Inline (weakest).** For small diffs or harnesses without a subagent tool. Re-read only the diff, the touched files, and the one-line claim before Pass 1, and cross-examine what is on the page rather than what you remember intending.
 
-## Pass 2 — The claim: "it handles the inputs"
-Substantiate it against the hostile ones. Nulls. Empty lists. Zero. The day with no data. The "never happens" state that happens. Any input you didn't test is an unsupported claim — treat it as unhandled until shown otherwise.
+## The six passes
 
-## Pass 3 — The claim: "it works in production" (the one that needs the most evidence)
+For every finding: `` `file:line` ``, the unsupported claim, a concrete failing case, and the simplest fix.
+
+### Pass 1 — The claim: "the logic is correct"
+Don't grant it because it reads plausibly — that is how wrong-but-plausible code gets through. Re-derive it from scratch. Trace a real input through by hand. Does it do what was asked, or merely *resemble* code that would? Where does the happy path quietly diverge from correct?
+
+### Pass 2 — The claim: "it handles the inputs"
+Substantiate it against hostile inputs: nulls, empty lists, zero, the day with no data, the "never happens" state that happens. Any untested input is an unsupported claim — treat it as unhandled until shown otherwise.
+
+### Pass 3 — The claim: "it works in production" (needs the most evidence)
 "Works on my machine" is not evidence. Where production fails silently:
-- Does anything assume local state survives between runs? CI runners, scheduled jobs, and cloud sandboxes start cold — gitignored DBs/caches start empty and clever incremental logic no-ops **without ever erroring.**
-- Every external call — webhooks, third-party APIs, queues, KV/cache stores, the network — what's the evidence it fails LOUD rather than swallowing the error and looking like success? Silent success-on-failure is the enemy.
-- Env drift: timezone, a missing env var, a rotated secret, an expired token.
-- If this breaks at 3am unattended, what's the evidence we'd find out? If there's none, that's a finding.
+- Does anything assume local state survives between runs? CI runners, scheduled jobs, and cloud sandboxes start cold — gitignored DBs/caches start empty and incremental logic no-ops **without erroring**.
+- Every external call — webhooks, third-party APIs, queues, caches, the network — what proves it fails LOUD rather than swallowing the error and looking like success? Silent success-on-failure is the enemy.
+- Env drift: timezone, missing env var, rotated secret, expired token.
+- If this breaks at 3am unattended, what proves we find out? If nothing, that is a finding.
 
-## Pass 4 — Unsupported material in the record
-Dead code: imports/vars/functions entered into evidence and never used. Copy-paste seams from whatever you adapted this from — find them. Off-by-ones. String concatenation that should be a template. Hardcoded values that should be config. **Secrets pasted into code or prompts.** Types that are `any` wearing a trenchcoat.
+### Pass 4 — Unsupported material in the record
+Dead code: unreachable branches, unused imports/vars/functions. Copy-paste seams from whatever this was adapted from. Off-by-ones. Hardcoded values that should be config. **Secrets or private data pasted into code, prompts, or public docs.** Types that are `any` wearing a trenchcoat.
 
-## Pass 5 — The claim: "the tests pass"
-"Should still pass" is testimony, not evidence — produce the test run. Did you actually execute them, or assume? And do they exercise the claim, or just the happy path you already knew worked? Untested failure paths are unsupported.
+### Pass 5 — The claim: "the tests pass"
+"Should still pass" is testimony, not evidence — produce the test run. Were tests actually executed, or assumed? Do they exercise the claim, or only the happy path? Untested failure paths are unsupported.
 
-**When the artifact is prose — a prompt, agent instructions, a config note — check what the test actually binds to.** A harness that reimplements the rule in code validates the reimplementation, not the thing that ships. The two disagree silently: the code can be right while the sentence the agent reads is wrong, and every test still passes. Read the instruction back literally, the way an indifferent reader would, and hunt the boolean seams — "outside X **and** outside Y" is not "outside the box"; "prefer A, fall back to B" hides whatever B actually contains. Then choose cases that can only be decided by the wording: **if every example you tried fails *both* halves of an AND, you have not tested the AND.**
+**When the artifact is prose — a prompt, agent instructions, a config note — check what the test binds to.** A harness that reimplements the rule in code validates the reimplementation, not the prose that ships. Read the instruction back literally, the way an indifferent reader would, and hunt boolean seams ("outside X **and** outside Y" is not "outside the box"; "prefer A, fall back to B" hides whatever B actually contains). Choose cases decided only by the wording: **if every example fails *both* halves of an AND, you have not tested the AND.**
 
-## Pass 6 — What's missing from the record?
-The case is built on what's *not* in the diff too: the doc update, the alert path, the rollback, the allowlist entry, the .gitignore line, the index a new file needs.
+### Pass 6 — What's missing from the record?
+The case is built on what is *not* in the diff too: the doc or `AGENTS.md` update, the alert path, the rollback, the allowlist entry, the `.gitignore` line, the index a new file needs.
 
-## Output (the verdict)
-- 🔴 **Fails** — broken or will break. Fix before commit.
-- 🟡 **Weak** — holds for now, but fragile / unsubstantiated / will be challenged later.
-- 🟢 **Minor** — cosmetic. Note once, move on.
-- ❓ **Insufficient evidence** — can't be confirmed without running it or more context. Say so; don't rule either way on a guess.
+## Output (verdict first)
 
-Rules:
-- Go after the substantive claims — wrong-but-plausible logic and silent-failure paths — not easy cosmetic nits.
-- Don't invent objections. If a claim is genuinely well-supported, concede it in one line and move on. A frivolous objection costs credibility.
-- Demanding, not theatrical — a talented advocate, not a caricature. End with a verdict: **SHIP** or **DON'T SHIP**, plus the controlling reason if it's don't-ship.
-- Verdict **SHIP** → hand off to the send-it skill to commit and push (load `send-it/SKILL.md` from the same skills directory and follow it; `/send-it` in Claude Code, `/skill:send-it` in Pi). **DON'T SHIP** → fix the controlling finding, then re-grill just that claim, not all six passes.
+Lead with the verdict and whether anything blocks — never bury it at the bottom:
+
+```markdown
+**Verdict: DON'T SHIP** — 1 blocking issue (webhook errors report success).
+*Record:* 1 file changed, +10 lines · *Claim:* post weekly average to status webhook · *Seat:* cross-model (or fresh-eyes subagent / inline)
+
+### Blocking
+- `stats.py:10` — `except Exception: pass` followed by `return True` inverts failure into success. Failing case: webhook returns 500 or times out → job exits 0 silently. Simplest fix: let the exception propagate or return `False` and exit non-zero.
+
+### Follow-up
+- `stats.py:7` — `weekly_average([])` raises `ZeroDivisionError` outside the `try` on an empty week. Fix: guard `if not values: return None`.
+- `stats.py:1` — `requests` is undeclared; cold CI fails with `ImportError`. Fix: declare in `pyproject.toml` or use `urllib.request`.
+
+### Unverified (❓)
+- *(none, or list claims that could not be confirmed without running or more context)*
+
+### Conceded
+- Happy-path arithmetic is right; `timeout=5` is set.
+
+### Verification
+- Ran: `python3 -m pytest -v` (3 passed).
+- Didn't run: live webhook integration test (no staging endpoint).
+```
+
+Omit empty sections (`Blocking`, `Follow-up`, `Unverified`) rather than padding them.
+
+## Rules
+
+- **Go after substantive claims** — wrong-but-plausible logic, silent-failure paths, and broken invariants — not cosmetic nits.
+- **Don't invent objections.** Well-supported claims get conceded in one line. A frivolous objection costs credibility.
+- **Always state what you ran and what you didn't**, plus which review seat was used.
+- **Demanding, not theatrical** — a sharp advocate, not a caricature.
+- **Hand-off:**
+  - Local change + **SHIP** → hand off to `send-it` (load `send-it/SKILL.md` from the same skills directory and follow it).
+  - Pull request + **SHIP** → report ready for the user's merge approval (never merge unasked).
+  - **DON'T SHIP** → fix the blocking findings, then re-grill only those claims, not all six passes.
