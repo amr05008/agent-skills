@@ -101,7 +101,7 @@ Source of truth: `SKILL.md` in this directory. The YAML frontmatter (`descriptio
 ## Pairs well with /grill and /wrap-up (optional)
 
 - **`/grill`** — adversarial review of the change itself, run *before* `/send-it`. `/send-it` verifies the checks pass; `/grill` cross-examines whether the change is right.
-- **`/wrap-up`** — end-of-session rituals: holistic README / CLAUDE.md review, session logs in `.claude/sessions/`, and promoting durable learnings to Claude's auto-memory. Runs once at session end.
+- **`/wrap-up`** — end-of-session rituals: holistic README / AGENTS.md review, the "Where we left off" block, and promoting lessons to `AGENTS.md`. Runs once at session end.
 
 Use them together or just use `/send-it` standalone; none requires the others.
 

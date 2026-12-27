@@ -12,7 +12,7 @@ Commit and push the current chunk of work with automated verification, a targete
 
 - User invokes `/send-it` or says "send it" / "ship it" / "commit and push" / "push this"
 - A logical chunk of work is done and ready to go to remote
-- **Not** for end-of-session cleanup — `/wrap-up` owns session logs and holistic doc review
+- **Not** for end-of-session cleanup — `/wrap-up` owns the holistic doc review, the "Where we left off" block and lessons
 
 ## Harness Portability
 
@@ -90,7 +90,7 @@ Detection order (stop at first match that yields commands):
 - Internal metrics, launch numbers, roadmap milestones, revenue figures
 - Verbatim quotes from private or internal sources (strategy docs, product updates, work email, Slack)
 - Employer or customer specifics: internal project codenames, channel names, account names
-- Personal data: home address, DOB, financial detail, family-identifying specifics, travel plans (routes, dates, airlines, hotels, departure-time habits) and loyalty programs. Session logs and commit messages count too: a log about travel tooling is exactly where real trip details slip in
+- Personal data: home address, DOB, financial detail, family-identifying specifics, travel plans (routes, dates, airlines, hotels, departure-time habits) and loyalty programs. Commit messages and pull request descriptions count too: a write-up about travel tooling is exactly where real trip details slip in
 
 The diff is not the risk surface — the file is. Sensitive material is usually **pre-existing**: added in an earlier commit and never re-read. Editing a file is the natural moment to audit the whole thing. When something turns up, prefer paraphrase over deletion — the point being illustrated almost always survives, and the specifics are what create the risk. Report findings and let the user decide before committing.
 
@@ -176,5 +176,5 @@ PR:      https://github.com/org/repo/pull/42 (new, draft)   (or: existing #41, o
 
 - Skill is intentionally diff-driven so it stays fast enough to run after every logical chunk.
 - Pairs with `/grill`, which adversarially reviews the change itself before shipping — `/send-it` verifies the checks pass; `/grill` cross-examines whether the change is right.
-- Pairs with `/wrap-up`, which handles the semantic doc sweep and session log at the end of a session.
+- Pairs with `/wrap-up`, which handles the semantic doc sweep, the state block and lessons at the end of a session.
 - PR step is skipped on the default branch — use GitHub's UI or `gh pr create` directly if you really need to PR into main.
