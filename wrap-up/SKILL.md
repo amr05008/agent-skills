@@ -1,7 +1,7 @@
 ---
 name: wrap-up
 description: Use at the end of a working session — triggered by /wrap-up in Claude Code, /skill:wrap-up in Pi, or "wrap up" / "let's close out" — for the once-per-session closeout that /send-it skips. Not for individual commits (use /send-it). Works from Claude Code or Pi.
-compatibility: Requires git and a POSIX shell inside a git repository. No MCP or harness-specific tool. The send-it skill (same skills directory) handles the final commit. Memory promotion writes to the Claude Code auto-memory store on this machine when the project already has one.
+compatibility: Requires git and a POSIX shell inside a git repository. No MCP or harness-specific tool. The send-it skill (same skills directory) handles the final commit. `gh` is optional: it is used only to read an open pull request, and its absence is reported, never read as "no pull request". Memory promotion writes to the Claude Code auto-memory store on this machine when the project already has one.
 ---
 
 # Wrap-Up
@@ -39,9 +39,11 @@ End-of-session closeout. Does the expensive semantic work that `/send-it` is del
 | Tests / lint / typecheck | ✓ | delegates to `/send-it` |
 | Targeted (diff-driven) doc staleness | ✓ | — |
 | PR creation (feature branches) | ✓ | delegates to `/send-it` |
-| **Holistic doc review** | — | ✓ |
+| **Holistic doc review, instruction file included** | — | ✓ |
+| **"Where we left off" state** | — | ✓ *(a rewrite is proposed where the repo keeps one; a new block only when unfinished work has no pull request to live in)* |
+| **Lessons into the instruction file** | — | ✓ |
 | **Session log + index update** | — | ✓ *(only if the repo git-tracks `.claude/sessions/`)* |
-| **Promote durable learnings to memory** | — | ✓ |
+| **Promote machine-local learnings to memory** | — | ✓ |
 | **Dirty-start detection** | — | ✓ |
 
 ## Workflow
@@ -69,7 +71,7 @@ Also review the conversation context — some changes may be investigation/decis
 This is the step `/send-it` deliberately skips. Read these files in full and compare against the session's cumulative changes:
 
 - `README.md`
-- `CLAUDE.md` (every CLAUDE.md in the repo, not just root)
+- `AGENTS.md` and `CLAUDE.md` (every one in the repo, not just root)
 - `ROADMAP.md` (if present)
 - `docs/**/*.md` (scan filenames, read those whose topics overlap with the session's work)
 
@@ -79,13 +81,35 @@ For each doc, ask:
 - Were ROADMAP items completed that should be checked off?
 - Is any new behavior/feature undocumented?
 - Are setup/install/usage instructions still correct?
-- Does CLAUDE.md reference files/commands that moved or changed?
+- Does the instruction file reference files/commands that moved or changed?
 
 For each stale doc: show what's outdated, propose specific edits, apply after confirmation. Skip silently if nothing is stale.
+
+**Which file is "the instruction file".** Steps 2 and 4 write to one target, worked out once per repo:
+
+| The repo has | The instruction file is |
+|---|---|
+| `AGENTS.md`, and `CLAUDE.md` imports it (`@AGENTS.md`) or is a symlink to it | `AGENTS.md`: every harness reads it |
+| `AGENTS.md` only | `AGENTS.md`. Say once that Claude Code reads it without a `CLAUDE.md` only from 2.1.277, and only when no `CLAUDE.md` sits in a directory above; a one-line `CLAUDE.md` holding `@AGENTS.md` removes the doubt. Offer it; don't create it unasked |
+| `CLAUDE.md` only | `CLAUDE.md`. Say once that other harnesses don't read it; don't create `AGENTS.md` unasked |
+| Both, and `CLAUDE.md` doesn't import `AGENTS.md` | Not decided: with both present Claude Code loads only `CLAUDE.md`, other harnesses only `AGENTS.md`. Tell the user and ask which to write to |
+| Neither | None yet. If something needs writing, propose creating `AGENTS.md` together with a one-line `CLAUDE.md` holding `@AGENTS.md`, so every harness loads it |
+
+Name the actual file wherever this skill says "the instruction file": in proposals, the pick-list and the summary.
+
+**Prune the instruction file as well as correcting it.** It loads into every session of every harness, so it holds only what an agent can't see from the code: pitfalls, rationale, conventions, what needs approval. Propose cutting folder layouts and architecture overviews (they go stale), step-by-step procedures (move them to a skill), and rules a hook or CI check could enforce. Past about 200 lines, propose cuts before additions.
+
+**Where we left off.** The state a future agent needs lives in one short block that is rewritten, never appended to. Per-session logs are the exception (Step 3). Every edit here is proposed and applied after confirmation, like any other doc edit.
+
+- **The repo has a state block:** a section titled "Where we left off", or one the instruction file names as the place for session state, in the instruction file, `README.md` or another doc inside the repo. A generic `## Status` section (maturity, badges) is not one, and a pointer to a path outside the repo is not followed. Propose rewriting it to the current state: what is in flight, what is next, what is waiting on the user, with finished items removed (git history keeps them). When nothing is left, propose reducing it to "Nothing in flight."
+- **No state block, and work is left unfinished:** if the branch has an open pull request, or send-it will open one in Step 5, what is left goes in its description and nothing is added here. Otherwise propose a block of about ten lines in the instruction file.
+- **No state block, and nothing left:** write nothing.
 
 ### 3. Session file (if warranted)
 
 Full conventions (directory structure, format, multi-day sessions) are in `references/session-management.md`; the essentials below stand on their own.
+
+**First, the repo's own word.** If the instruction file says the repo keeps no session logs, skip this step, even where old logs are still tracked. Report `skipped — repo says it keeps no session logs`.
 
 **Check A — is this repo opted in?** This runs before every other check in this step:
 
@@ -123,9 +147,11 @@ Four details are load-bearing, so don't "simplify" them away:
 
 **Why this is gated.** Where `.claude/` is gitignored, a session log is untracked, unsynced, unbacked-up, and never loaded into context — pure write-cost for no read-benefit. And the durable material has better homes than a fourth copy of it:
 
-- cross-session facts and preferences → **memory** (Step 4 — and it's the expensive home, since memory loads *every* session, which is why Step 4 treats it as the last resort)
+- lessons and decisions any agent in this repo needs → the **instruction file** (Step 2 says which file; Step 4a says what qualifies), which travels with the repo
 - decisions about a thing → **next to the thing**, in that project's `README.md` or `docs/`
-- why-this-change → the **commit body**
+- why-this-change, how it was tested, what is left → the **commit body and the pull request description** (Step 5)
+- what is in flight → the **"Where we left off" block** (Step 2)
+- preferences about the user or this machine → **memory** (Step 4 — the last resort: it loads *every* session and never leaves this machine)
 
 A session log nobody opens is a fourth copy that can only go stale. Where the repo does track them, they're load-bearing — some projects cite a specific log as the canonical recipe for a recurring task — so the tracking test keeps the habit alive exactly where it's earning its keep.
 
@@ -172,28 +198,29 @@ If creating a session file:
    The status match is exact — `check-ignore` exits 0 ignored, 1 not ignored, 128 failed — and it's captured via `if`/`else` rather than a bare command so that a caller running under `set -e` isn't killed by the ordinary "not ignored" 1 before `case` ever runs.
 
 4. Use template at `references/session-template.md`
-5. Keep it **lean** — since auto-memory captures durable facts, the log only needs: summary, file list, commit SHAs, and any decisions that are specific to this session (not generalizable)
+5. Keep it **lean** — since the instruction file and memory capture durable facts, the log only needs: summary, file list, commit SHAs, and any decisions that are specific to this session (not generalizable)
 6. Update `.claude/sessions/index.md` (create if missing — it's inside an already-opted-in directory) with a one-line entry. It must have come back `OK` from Check B, whether you're creating it or updating an existing one
 
-### 4. Curate memory — promote AND demote (batched)
+### 4. Curate lessons and memory — promote AND demote (batched)
 
-Anything the user taught you this session that will matter in **future** sessions belongs in a durable home — but **memory is the last resort, not the first.** Memory loads into context *every session*, so an over-full index makes the agent dumber, not smarter. Keep the hot index lean.
+Anything the user taught you this session that will matter in **future** sessions belongs in a durable home — but **memory is the last resort, not the first.** Memory loads into context *every session* and exists on one machine for one harness, so an over-full index makes the agent dumber, and a lesson saved only there is invisible everywhere else. Keep the hot index lean.
 
 **4a. Pick the right home (decision order — stop at the first that fits):**
 
 1. **Can a hook enforce it?** → write/extend a hook (a pre-commit check, an output validator). Strongest: the agent literally *can't* forget.
 2. **Is it task know-how?** → write/extend a **skill** (loads only for that task, can be as rich as needed).
 3. **Is it a project/code fact?** → it's re-readable from the repo; don't store it at all.
-4. **Is it personal context or a cross-session preference with no code home?** → *then* a memory file.
+4. **Is it a lesson, decision or convention that any agent working in this repo needs, and the code can't show it?** → the repo's **instruction file** (Step 2 says which file). It travels with the repo; memory doesn't. Add it only if it would change what an agent does: one or two lines, with the reason. Grep the file first and update an existing line rather than add a duplicate. List it in the pick-list below under the real filename (`[AGENTS.md]` or `[CLAUDE.md]`); this applies even when the project has no memory store.
+5. **Is it about the user or this machine, with no repo home?** → *then* a memory file.
 
 **4b. Promote (only what survives 4a as a genuine memory).** Scan for candidates across the four types:
 
 - **user** — role, expertise, current focus, preferences revealed
 - **feedback** — corrections or validated approaches ("always do X", "don't Y")
-- **project** — stakeholders, why-decisions, deadlines, non-code facts
+- **project** — non-code facts that can't live in the repo (private, or spanning several repos)
 - **reference** — external systems discovered (dashboards, issue trackers, channels)
 
-**Filter before proposing (drop silently):** code patterns / file paths / architecture (re-readable), git history, debugging fix recipes (the fix is in the code), anything already in CLAUDE.md, ephemeral task state.
+**Filter before proposing (drop silently):** code patterns / file paths / architecture (re-readable), git history, debugging fix recipes (the fix is in the code), anything already in `AGENTS.md` or `CLAUDE.md`, ephemeral task state.
 
 **Deduplicate:** grep the memory index(es) — `MEMORY.md`, plus `REFERENCE.md` if this setup has one — for each candidate's topic; **update** an existing file rather than create a duplicate.
 
@@ -201,7 +228,7 @@ Anything the user taught you this session that will matter in **future** session
 
 1. If `CLAUDE_MEMORY_DIR` is set in the environment, or a settings file sets `autoMemoryDirectory` (Claude Code precedence: `.claude/settings.local.json`, then `.claude/settings.json` in the repo, then `~/.claude/settings.json`), that directory is the store.
 2. Otherwise it is `~/.claude/projects/<slug>/memory/`. Start from the directory the session was launched in: if it is inside a git repo, use that repo's root (`git rev-parse --show-toplevel`; in a linked worktree, the main worktree's root, first line of `git worktree list`); outside a git repo, use the launch directory itself. `<slug>` is that absolute path with every character that is not a letter or digit replaced by `-` (`/Users/me/repos/app.io` → `-Users-me-repos-app-io`; dots, underscores, and spaces all become `-`). Claude Code keys memory to that root even when launched in a subdirectory or worktree; if `CLAUDE_CODE_PROJECT_DIR_NAME` is set, that value is the slug instead. Compute it from this session, never from a path fragment seen elsewhere.
-3. If that directory does not exist, print `memory: no store at <path> for this project — skipping step 4` and skip promotions and demotions. Never create the store, and never write to another project's store. If it exists but is empty (Claude Code creates it on first launch), it is the standard auto-memory shape below: write the first file and create `MEMORY.md` yourself.
+3. If that directory does not exist, print `memory: no store at <path> for this project — skipping memory` and skip memory promotions and demotions (instruction-file lessons from 4a still go ahead). Never create the store, and never write to another project's store. If it exists but is empty (Claude Code creates it on first launch), it is the standard auto-memory shape below: write the first file and create `MEMORY.md` yourself.
 
 Claude Code reads this store natively; under Pi you read and write the same files with ordinary file tools, so a learning captured in either harness shapes the next session in both.
 
@@ -213,7 +240,7 @@ Claude Code reads this store natively; under Pi you read and write the same file
 **4c. Demote / retire (the half wrap-up used to skip).** Scan the *existing* index for entries that should leave it:
 
 - a `project` whose work finished, shipped, or was abandoned
-- a lesson that now has a **hook or skill** home (e.g. it was folded into a skill this session) — leave a pointer to the new home
+- a lesson that now has a **hook, skill or instruction-file** home (e.g. it was folded into a skill, or promoted to `AGENTS.md`, this session) — leave a pointer to the new home
 - a tool assessment whose verdict is in
 - anything out of date, or that nobody will look up again
 
@@ -224,9 +251,9 @@ Retire per the local format: set `tier: archive` on a tiered setup; on standard 
 **Present promotions + demotions as one numbered list** (type, one-liner; include the proposed tier on tiered setups):
 
 ```
-Memory changes:
-  1. [feedback]         user prefers argparse over click for small CLIs
-  2. [project]          sync CLI rewrite — phase 2 in progress
+Lessons and memory:
+  1. [AGENTS.md]        run the sync tests with --offline; the live API rate-limits CI
+  2. [feedback]         user prefers argparse over click for small CLIs
   3. RETIRE project_foo   (shipped this session)
   4. RETIRE reference_x   (now covered by the foo-debug skill)
 ```
@@ -237,7 +264,9 @@ If nothing survived filtering and no demotions apply, skip this step silently.
 
 ### 5. Ship any remaining changes
 
-If the doc review or session log produced uncommitted changes, invoke the send-it skill to commit and push them: load `send-it/SKILL.md` from the same skills directory as this file and follow it (`/send-it` in Claude Code, `/skill:send-it` in Pi). Do not commit manually — send-it has the verification and safety logic.
+If any step left uncommitted changes in the repo (doc edits, the state block, a session log, or Step 4's instruction-file, hook or skill edits), invoke the send-it skill to commit and push them: load `send-it/SKILL.md` from the same skills directory as this file and follow it (`/send-it` in Claude Code, `/skill:send-it` in Pi). Do not commit manually — send-it has the verification and safety logic.
+
+On a branch other than the default one, check for an open pull request (`gh pr view` where `gh` is available) and read its description. In a repo without session logs it is the session's record, so it should say what changed, why, how it was tested and what is left. Propose the edit when it doesn't; never rewrite it unasked. If `gh` is missing, not signed in, or the remote isn't GitHub, say the pull request check was skipped and why: a failed lookup is not "no open pull request", here or in Step 2.
 
 ### 6. Summary
 
@@ -246,8 +275,11 @@ Compact closeout:
 ```
 Session scope:  <N commits, M files, ±LOC>
 Docs updated:   <list or "none">
+Left off:       <where the state block was rewritten, or "nothing in flight">
+Lessons:        <N lines added to <instruction file>>  (or "none")
 Session log:    .claude/sessions/<file>
                 (or "skipped — small session"
+                 / "skipped — repo says it keeps no session logs"
                  / "skipped — repo doesn't track .claude/sessions/"
                  / "skipped — <path> is gitignored; it couldn't be committed"
                  / "skipped — .claude/sessions/ absent from this checkout"
@@ -267,6 +299,12 @@ Running a full README/CLAUDE.md re-read and a session log after every commit is 
 | Duplicate `/send-it`'s targeted doc check | Only do the semantic/holistic read here |
 | Write verbose session logs repeating commit messages | Log = summary + file list + SHAs + session-specific decisions |
 | Save code patterns to memory | Memory is for preferences and non-obvious project facts |
+| Save a repo lesson to machine-local memory | Put it in the instruction file, which travels with the repo |
+| Append to the "Where we left off" block each session | Rewrite it to the current state; git history keeps the past |
+| Rewrite a state block, or a `## Status` section, without asking | Propose it like any doc edit; only a block that tracks session state counts |
+| Write lessons to `AGENTS.md` when Claude Code only loads `CLAUDE.md` | Work out the instruction file per Step 2's table; ask when both exist without an import |
+| Skip send-it because only Step 4 touched the repo | Any uncommitted repo change from any step goes through send-it |
+| Only ever add to the instruction file | Prune it in Step 2: layouts, procedures and enforceable rules come out |
 | Commit manually at the end | Delegate to `/send-it` so verification still runs |
 | Run for every small session | Skill is opt-in; small sessions don't need it |
 | Ask per-item for memory candidates | Present all at once; user picks with numbers |

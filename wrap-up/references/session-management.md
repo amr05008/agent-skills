@@ -4,7 +4,11 @@ Guidelines for tracking agent working sessions across projects, whichever harnes
 
 ## Opting In (the tracking gate)
 
-**Session tracking is opt-in per repo, and git tracking is the signal.** Before writing a log, check whether the repo already keeps them:
+**Session logs are the exception, not the default.** What a future agent needs lives in the repo's instruction file (`AGENTS.md`, or `CLAUDE.md` where that is all the repo has), a short "Where we left off" block that is rewritten each session, and the commit and pull request text. A log is for repos that chose to keep them.
+
+**The repo's own word comes first.** If its instruction file says it keeps no session logs, skip the log, even where old ones are still tracked.
+
+**Otherwise tracking is opt-in per repo, and git tracking is the signal.** Before writing a log, check whether the repo already keeps them:
 
 ```sh
 ( if ! root=$(git rev-parse --show-toplevel 2>/dev/null); then
@@ -59,7 +63,13 @@ Four details are load-bearing:
 
 **Why gate on tracking rather than always writing:** many repos gitignore `.claude/` wholesale. There, a session log is untracked, unsynced, unbacked-up, and never loaded into context — write-cost with no read-benefit, accumulating unread. Where logs *are* tracked they're load-bearing: they sync across machines, they're visible to teammates, and a project may cite a specific log as the canonical recipe for a recurring task. The tracking test separates those two cases; the target-path check then catches the overlap, where a repo tracks old logs but ignores new ones.
 
-The durable material has better homes than an untracked log anyway: cross-session facts and preferences belong in memory, decisions about a thing belong next to the thing (that project's `README.md` or `docs/`), and why-this-change belongs in the commit body.
+The durable material has better homes than an untracked log anyway:
+
+- Lessons and decisions any agent in the repo needs go in the instruction file, which travels with the repo. `SKILL.md` Step 2 says which file that is.
+- Decisions about a thing go next to the thing (that project's `README.md` or `docs/`).
+- Why-this-change, how it was tested and what is left go in the commit body and the pull request description.
+- What is in flight goes in the "Where we left off" block.
+- Preferences about the user or one machine go in memory, which never leaves that machine.
 
 ## Directory Structure
 
