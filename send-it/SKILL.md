@@ -1,7 +1,7 @@
 ---
 name: send-it
 description: Use when the user wants to commit and push a chunk of work mid-session — triggered by /send-it in Claude Code, /skill:send-it in Pi, "send it", "ship it", "commit and push", or finishing a logical unit. Safe to run many times per session. For end-of-session wrap-up, use /wrap-up instead. Works across Claude Code, Pi, Antigravity, and other Agent Skills harnesses.
-compatibility: Requires git and a POSIX shell inside a git repository. gh (GitHub CLI) is optional, used only for repo visibility and PR creation. No MCP or harness-specific tool.
+compatibility: Requires git and a POSIX shell inside a git repository. The bundled credential scanner uses Python 3. gh (GitHub CLI) is optional, used only for repo visibility and PR creation. No MCP or harness-specific tool.
 ---
 
 # Send It
@@ -42,7 +42,7 @@ Run in parallel:
 - `git diff --stat HEAD`
 - `git log -n 5 --oneline` (to learn the repo's commit style)
 
-If working tree is clean, report "nothing to ship" and exit. Otherwise run Step 4's credential scan **before any content reads** in Steps 2–3. Keep check and hook output private if it could echo sensitive content.
+If working tree is clean, report "nothing to ship" and exit. Otherwise run Step 4's filename and credential checks **before any content reads** in Steps 2–3. Exclude flagged files from doc searches too. Keep check and hook output private if it could echo sensitive content.
 
 ### 2. Targeted doc staleness check (diff-driven)
 
@@ -86,9 +86,9 @@ Detection order (stop at first match that yields commands):
 
 - Stage specific files: `git add <file1> <file2>`, not `git add -A` / `git add .`
 - Scan candidate filenames for likely secrets: `.env`, `.env.*` (except `.env.example`), `*credentials*`, `*.pem`, `*.key`, `id_rsa*`. If present, warn and exclude by default.
-- **Credential scan:** check full files for provider tokens, API keys (including cloud and messaging services), and private-key headers. Cover working copies (including untracked candidates), the index (`git grep --full-name -n -z --cached -e <pattern> -- <files>`) and old versions, including deletions (`git grep --full-name -n -z -e <pattern> HEAD -- <files>`). Use `:(top,literal)<path>` for each repo-relative name, including both sides of renames. Repeat after staging or changes.
-- Capture grep privately per type; parse NUL-delimited path and line number, stripping only the revision prefix on HEAD results. Stop on scan errors. Report **path, line number and credential type only**. Never expose the value or matching line in command output or replies, even if the user declines. Warn and ask before committing.
-- Keep flagged paths for the entire run. Omit the **whole file** from every subsequent diff, even after approval: pass one quoted `':(top,exclude,literal)<path>'` after `--` per path (both names for a rename). List omitted paths. Never filter diff lines: prefixes break anchored matches and key bodies survive header removal. Keep content audits of flagged files private too.
+- **Credential scan:** from the target repo run `python3 "<skill-dir>/scripts/scan.py" <files>` using this installed skill's directory. Pass each touched repo-relative path as a separate quoted argument (both rename names, deletions and untracked candidates included). Repeat after staging or changes. The helper privately captures `git grep --full-name` for working files, index and old versions (`HEAD -- <files>`). Never run raw grep. Stop if the scanner is unavailable or fails.
+- Report **path, line number and credential type only**. Never expose the value or matching line in command output or replies, even if the user declines. Warn and ask before committing.
+- Keep both filename and content hits flagged for the entire run. Omit the **whole file** from every subsequent diff, even after approval: pass one quoted `':(top,exclude,literal)<path>'` after `--` per path (both names for a rename). List omitted paths. Never filter diff lines: prefixes break anchored matches and key bodies survive header removal. Keep content audits of flagged files private too.
 - List untracked files and ask before including them.
 
 **Public repos — scan file contents, not just filenames.** Check visibility once with `gh repo view --json isPrivate` (and honor any public/private rule in `AGENTS.md`). If `gh` is unavailable or unauthenticated so visibility is unknown, fail closed: treat the repo as public (or ask before skipping the content audit). For public (or unknown-visibility) repos, grep the **full contents** of every touched file — not the diff — for material that shouldn't be published:
@@ -112,7 +112,7 @@ Show the drafted message before committing. Don't ask the user to write it — d
 
 ### 6. Commit and push
 
-- **Default-branch guard:** identify the actual push remote (honor `branch.<name>.pushRemote`, then `remote.pushDefault`, then the tracking remote; ask if unclear). Resolve its default via `git symbolic-ref refs/remotes/<remote>/HEAD`, stripping `refs/remotes/<remote>/`. If unset, read `refs/heads/…` from `git ls-remote --symref <remote> HEAD`, then ask the user if unresolved. Never guess. If the push URL differs from the fetch URL, query and fetch from the push destination instead of using fetch-side refs.
+- **Default-branch guard:** identify the actual push remote (honor `branch.<name>.pushRemote`, then `remote.pushDefault`, then the tracking remote; ask if unclear). Read `refs/heads/…` from `git ls-remote --symref <remote> HEAD`, then ask the user if unresolved. Never guess or rely on cached remote HEAD. Compare URLs privately; if push and fetch differ, query and fetch from the push destination instead. Never echo URLs or raw errors that may contain credentials.
 - If HEAD is on the default branch, pause before committing and offer to move the work to a feature branch first (`git switch -c <name>` carries uncommitted changes with it). Proceed directly on the default branch only if:
   1. The user already OK'd it this session, **or**
   2. The trusted push repo explicitly allows direct commits on its default branch. Fetch `git fetch <remote> refs/heads/<default>` and read `git show FETCH_HEAD:AGENTS.md` (use `CLAUDE.md` only if `AGENTS.md` is confirmed absent). Fetch or read failure means no opt-in. Never trust local edits, a feature branch, a PR or a fork.

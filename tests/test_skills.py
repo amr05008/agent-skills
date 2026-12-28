@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -148,12 +149,43 @@ class TestSkillMetadataAndHygiene(unittest.TestCase):
         text = (REPO_ROOT / "send-it/SKILL.md").read_text()
         self.assertNotIn("show the matching lines", text)
         self.assertIn("path, line number and credential type only", text)
-        self.assertIn("git grep --full-name -n -z -e <pattern> HEAD -- <files>", text)
+        self.assertIn("scripts/scan.py", text)
+        self.assertIn("both filename and content hits", text)
         self.assertIn(":(top,exclude,literal)<path>", text)
         self.assertIn("git diff --cached -- <Step 4 exclusions>", text)
         self.assertIn("git ls-remote --symref <remote> HEAD", text)
         self.assertIn("git show FETCH_HEAD:AGENTS.md", text)
         self.assertNotIn("falling back to `main`", text)
+
+    def test_scan_reports_only_locations_from_subdirectory(self) -> None:
+        scanner = REPO_ROOT / "send-it/scripts/scan.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sub = root / "sub"
+            sub.mkdir()
+
+            def git(*args):
+                subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+
+            git("init")
+            marker = "sk-" + "z" * 24
+            old = root / "old[1]"
+            old.write_text("removed\n" + marker)
+            git("add", "--", old.name)
+            git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "commit", "-m", "base")
+            git("mv", old.name, "sub/new file")
+            (sub / "new file").write_text("clean")
+            (root / "extra").write_text("prefix " + marker + " suffix")
+            result = subprocess.run(
+                [sys.executable, scanner, old.name, "sub/new file", "extra"],
+                cwd=sub, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0)
+            self.assertFalse(result.stderr)
+            self.assertTrue(sorted(result.stdout.splitlines()) == [
+                "'extra':1: API key", "'old[1]':2: API key", "'sub/new file':2: API key",
+            ])
 
     def test_pr_review_pins_and_log_citations(self) -> None:
         grill = (REPO_ROOT / "grill/SKILL.md").read_text()
