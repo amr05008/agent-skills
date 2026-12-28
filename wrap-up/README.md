@@ -19,7 +19,7 @@ Run it once at end of session:
 
 1. Scopes the session's cumulative work (with a dirty-start check so pre-session WIP isn't silently bundled in)
 2. Reads `README.md`, `AGENTS.md`, `CLAUDE.md`, `ROADMAP.md`, and relevant `docs/` holistically, proposes updates and cuts, and rewrites "Where we left off"
-3. Writes **no session log** — if a repo still tracks old `.claude/sessions/` or `.claude/decisions/` files or mentions them in instructions, proposes cleaning them up
+3. Writes **no session log** — if a repo still tracks old `.claude/sessions/` or `.claude/decisions/` files or mentions them in instructions, proposes cleaning them up, preserving cited content and repairing links from instructions, skills, README and other tracked docs before deletion
 4. Extracts durable learnings into one batched pick-list: `AGENTS.md` first, optional machine-local auto-memory only for user/machine preferences (and retires stale memory entries)
 5. Delegates commits to `/send-it` and verifies any open PR description covers what changed, why, how it was tested, and what is left
 

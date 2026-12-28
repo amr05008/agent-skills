@@ -21,7 +21,7 @@ Run it any time you've finished a logical unit of work:
 1. Checks if there's anything to ship (exits cleanly if not)
 2. Spots docs the diff just made stale — targeted grep, with stricter checks on `AGENTS.md` and `CLAUDE.md`
 3. Runs your project's tests, lint, and typecheck **in parallel**, auto-detected from `package.json` / `pyproject.toml` (`uv run` when `uv.lock` exists) / `Cargo.toml` / `go.mod` / `Makefile`, falling back to standalone `tests/test_*.py` (`python3 -m unittest`)
-4. Stages files safely — no `git add -A`; scans filenames, diff contents for credential shapes, and full touched files on public (or unknown-visibility) repos
+4. Stages files safely — no `git add -A`; checks filenames and audits full touched files on public or unknown-visibility repos. Before reading diffs, scans working files, index and `HEAD` for credentials. Reports only path, line number and type; excludes entire flagged files (both rename paths) from later diffs, drafting from paths and `--stat`.
 5. Drafts a commit message matching your repo's style
 6. Commits and pushes — pausing first if you're on the default branch unless the committed default branch's `AGENTS.md`/`CLAUDE.md` allows it or you already OK'd it this session
 7. On a feature branch with no open PR, drafts and offers to open one via `gh pr create` (what changed, why, how it was tested, what is left)
@@ -98,7 +98,7 @@ Natural-language overrides — no flags needed:
 
 - **`/send-it` is intentionally cheap.** It runs many times per session, so the doc check is diff-driven rather than a full README re-read.
 - **Drafts, not prompts.** The agent drafts the commit message, PR body, and doc edits from the diff; you approve or edit.
-- **Default-branch trust boundary.** Direct-commit opt-ins are only trusted if already committed on the default branch — never from an unmerged branch or PR.
+- **Default-branch trust boundary.** Resolve the push remote's default from its HEAD ref, then query the remote, then ask. Reuse that answer for PRs. Only trust committed instructions on that remote's default branch; unreadable means no opt-in.
 
 Source of truth: `SKILL.md` in this directory. Keep its YAML frontmatter `description` trigger-only.
 

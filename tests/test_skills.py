@@ -144,6 +144,26 @@ class TestSkillMetadataAndHygiene(unittest.TestCase):
                         f"{match.group(0) if match else ''!r}",
                     )
 
+    def test_send_it_safeguards(self) -> None:
+        text = (REPO_ROOT / "send-it/SKILL.md").read_text()
+        self.assertNotIn("show the matching lines", text)
+        self.assertIn("path, line number and credential type only", text)
+        self.assertIn("git grep --full-name -n -z -e <pattern> HEAD -- <files>", text)
+        self.assertIn(":(top,exclude,literal)<path>", text)
+        self.assertIn("git diff --cached -- <Step 4 exclusions>", text)
+        self.assertIn("git ls-remote --symref <remote> HEAD", text)
+        self.assertIn("git show FETCH_HEAD:AGENTS.md", text)
+        self.assertNotIn("falling back to `main`", text)
+
+    def test_pr_review_pins_and_log_citations(self) -> None:
+        grill = (REPO_ROOT / "grill/SKILL.md").read_text()
+        self.assertNotIn("gh pr checkout", grill)
+        self.assertIn("git worktree add --detach <new-dir> <headRefOid>", grill)
+        self.assertIn("git show <baseRefOid>:AGENTS.md", grill)
+        self.assertIn("git show <headRefOid>:<path>", grill)
+        wrap = (REPO_ROOT / "wrap-up/SKILL.md").read_text()
+        self.assertIn("README and all other tracked docs", wrap)
+
     def test_no_retired_session_log_or_ship_drift(self) -> None:
         forbidden = (
             "references/session-management.md",
