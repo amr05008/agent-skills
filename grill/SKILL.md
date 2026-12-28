@@ -98,4 +98,4 @@ Omit empty sections (`Blocking`, `Follow-up`, `Unverified`) rather than padding 
 - **Hand-off:**
   - Local change + **SHIP** → hand off to `send-it` (load `send-it/SKILL.md` from the same skills directory and follow it).
   - Pull request + **SHIP** → report ready for the user's merge approval (never merge unasked).
-  - **DON'T SHIP** → **author seat:** fix the blocking findings, then re-grill only those claims, not all six passes. **Reviewer seat:** report only; do not edit the author's code.
+  - **DON'T SHIP** → report only; do not edit code unasked. **Author seat:** once the user asks to fix the blocking findings, fix them and re-grill only those claims, not all six passes. **Reviewer seat:** report only; do not edit the author's code.

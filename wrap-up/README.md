@@ -65,10 +65,14 @@ There are no session logs.
 
 One checkout serves every harness. Claude Code discovers skills in `~/.claude/skills/<name>`; Pi, Antigravity, and other Agent Skills harnesses discover them in `~/.agents/skills/<name>`.
 
+From this directory (just `wrap-up`):
+
 ```bash
 scripts/install-skill-links.sh --dry-run   # preview
 scripts/install-skill-links.sh --yes       # apply (add --force to repoint a link)
 ```
+
+Or from the repo root: `scripts/install.sh --yes wrap-up` (omit `wrap-up` to link all active skills).
 
 Start a new session and run `/wrap-up` in Claude Code, `/skill:wrap-up` in Pi, or say "wrap up" in Antigravity or any other harness.
 

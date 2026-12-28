@@ -9,4 +9,4 @@ rm ~/.claude/skills/ship ~/.agents/skills/ship
 sh ~/repos/agent-skills/send-it/scripts/install-skill-links.sh --yes
 ```
 
-Then start a new session and use `/send-it` (`/skill:send-it` in Pi).
+Then start a new session and use `/send-it` in Claude Code, `/skill:send-it` in Pi, or say "send it" in Antigravity or any other harness.

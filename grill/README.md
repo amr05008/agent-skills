@@ -53,12 +53,14 @@ agent:  **Verdict: DON'T SHIP** — 1 blocking issue (webhook errors report succ
 
 One checkout serves every harness. Claude Code discovers skills in `~/.claude/skills/<name>`; Pi, Antigravity, and other Agent Skills harnesses discover them in `~/.agents/skills/<name>`.
 
-From the repo root (all skills) or this directory (just `grill`):
+From this directory (just `grill`):
 
 ```bash
 scripts/install-skill-links.sh --dry-run   # preview
 scripts/install-skill-links.sh --yes       # apply (add --force to repoint a link)
 ```
+
+Or from the repo root: `scripts/install.sh --yes grill` (omit `grill` to link all active skills).
 
 Start a new session and run `/grill` in Claude Code, `/skill:grill` in Pi, or ask naturally ("grill this", "grill PR #12") in Antigravity or any other harness.
 

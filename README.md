@@ -2,11 +2,11 @@
 
 [Agent Skills](https://agentskills.io)-standard skills for [Claude Code](https://claude.com/claude-code), the `pi` coding agent, Antigravity, and any other harness that loads `~/.agents/skills/`. Three skills cover the loop around a chunk of work: cross-examine the change, commit and push it, close out the session.
 
-| Skill | Use it when | Claude Code | Pi |
-|---|---|---|---|
-| [`grill`](grill/) | Before committing or merging a PR. Switches the agent to opposing counsel: six adversarial passes, cross-model preferred, verdict first (`SHIP` / `DON'T SHIP`), Blocking vs. Follow-up. | `/grill` | `/skill:grill` |
-| [`send-it`](send-it/) | A logical chunk is done. Runs tests/lint/typecheck in parallel, scans for secrets and stale docs (`AGENTS.md` / `CLAUDE.md`), drafts the commit and PR, pushes safely. | `/send-it` | `/skill:send-it` |
-| [`wrap-up`](wrap-up/) | Once, at the end of a session. Holistic doc review, `AGENTS.md` pruning, rewritten "Where we left off" block, batched lessons/memory, and open PR check. No session logs. | `/wrap-up` | `/skill:wrap-up` |
+| Skill | Use it when | Claude Code | Pi | Antigravity / other |
+|---|---|---|---|---|
+| [`grill`](grill/) | Before committing or merging a PR. Switches the agent to opposing counsel: six adversarial passes, cross-model preferred, verdict first (`SHIP` / `DON'T SHIP`), Blocking vs. Follow-up. | `/grill` | `/skill:grill` | `"grill this"`, `"grill PR #N"` |
+| [`send-it`](send-it/) | A logical chunk is done. Runs tests/lint/typecheck in parallel, scans for secrets and stale docs (`AGENTS.md` / `CLAUDE.md`), drafts the commit and PR, pushes safely. | `/send-it` | `/skill:send-it` | `"send it"`, `"ship it"` |
+| [`wrap-up`](wrap-up/) | Once, at the end of a session. Holistic doc review, `AGENTS.md` pruning, rewritten "Where we left off" block, batched lessons/memory, and open PR check. No session logs. | `/wrap-up` | `/skill:wrap-up` | `"wrap up"`, `"let's close out"` |
 
 Each skill directory holds `SKILL.md` (what harnesses load), a `README.md` with a worked example and design notes, and `scripts/install-skill-links.sh`.
 
@@ -50,3 +50,7 @@ Validates frontmatter, relative links, public-hygiene rules, script parity, and 
 ## Contributing
 
 Issues and pull requests are welcome. See [`AGENTS.md`](AGENTS.md) for conventions and checks.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
