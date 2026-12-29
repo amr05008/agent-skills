@@ -10,7 +10,7 @@
 
 Each skill directory holds `SKILL.md` (what harnesses load), a `README.md` with a worked example and design notes, and `scripts/install-skill-links.sh`.
 
-All three need only `git` and a POSIX shell; `gh` is optional (used for PR diffs, visibility checks, and PR creation/review). No MCP servers and no harness-specific tools, so they behave the same across harnesses. Each works standalone; together they form `/grill` → `/send-it` → `/wrap-up`. They also pair well with [personal-context](https://github.com/amr05008/personal-context) for standing agent rules (`working-with-agents.md`) and writing-voice guides.
+All three require `git` and a POSIX shell. `send-it` also requires Python 3 (`python3`) for its credential scanner. `gh` is optional (used for PR diffs, visibility checks, and PR creation/review). No MCP servers and no harness-specific tools, so they behave the same across harnesses. Each works standalone; together they form `/grill` → `/send-it` → `/wrap-up`. They also pair well with [personal-context](https://github.com/amr05008/personal-context) for standing agent rules (`working-with-agents.md`) and writing-voice guides.
 
 ## Install
 
@@ -40,7 +40,7 @@ Nothing to re-link: the symlinks follow the checkout. A new session picks up the
 python3 -m unittest discover -s tests -v
 ```
 
-Validates frontmatter, relative links, public-hygiene rules, script parity, and installer behavior in isolated temp directories.
+Validates frontmatter, relative links, public-hygiene rules, script parity, and installer behavior in isolated temp directories. The scanner test checks that matches in working files, the index, and `HEAD` reveal only the path, line number, and credential type.
 
 ## Retired and renamed skills
 
