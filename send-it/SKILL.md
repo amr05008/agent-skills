@@ -16,7 +16,7 @@ Commit and push the current chunk of work with automated verification, a targete
 
 ## Harness Portability
 
-- One Agent Skills-standard workflow across harnesses: `/send-it` in Claude Code, `/skill:send-it` in Pi, or invoked naturally in Antigravity and other harnesses reading `~/.agents/skills/send-it`. Everything below uses `git`, `gh`, and the shell; no MCP or harness-specific tool is required.
+- One Agent Skills-standard workflow across harnesses: `/send-it` in Claude Code, `/skill:send-it` in Pi, or invoked naturally in Antigravity and other harnesses reading `~/.agents/skills/send-it`. Requires `git`, a POSIX shell, and Python 3 (`python3`) for the credential scanner. `gh` is optional. No MCP or harness-specific tool is required.
 - "Run in parallel" means: issue the commands concurrently if the harness runs sibling tool calls in parallel, otherwise one after another. Order never matters for those reads or checks.
 - Cross-skill references name the skill, not a slash command: `/wrap-up` and `/grill` (`/skill:wrap-up`, `/skill:grill` in Pi) are sibling skills in the same skills directory.
 - Machine setup: `scripts/install-skill-links.sh --dry-run` / `--yes` (links `~/.agents/skills/send-it` and `~/.claude/skills/send-it`).
