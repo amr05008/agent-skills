@@ -85,7 +85,7 @@ Session logs are retired. Never write one, and never create `.claude/sessions/` 
 
 When you meet two leftovers, propose cleaning them up:
 1. **Stale log instructions** in the instruction file → propose deleting those lines in Step 2.
-2. **Tracked `.claude/sessions/` or `.claude/decisions/` files** → propose deleting them (git history keeps them). First move anything still cited by the instruction file or a skill into `docs/` or the instruction file and fix the citation. Hold the `git rm` until Step 5 so the deletion lands in its own revertible commit.
+2. **Tracked `.claude/sessions/` or `.claude/decisions/` files** → propose deleting them (git history keeps them). Before removal, check the instruction file, skills, README and all other tracked docs for citations (including relative links). Move cited content into `docs/` or the instruction file and update every citation. Hold the `git rm` until Step 5 so the deletion lands in its own revertible commit.
 
 ### 4. Curate lessons and memory — promote AND demote (batched)
 
